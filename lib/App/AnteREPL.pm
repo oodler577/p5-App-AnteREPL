@@ -2761,26 +2761,54 @@ C<Thank you, i hope something good happens to you today!> on its own line.
 In screen mode this happens after restoring the original terminal display
 and default cursor style. The farewell is omitted from piped/batch output.
 
-=head1 BUNDLED GAMES
+=head1 BUNDLED DEMO GAMES
+
+AnteREPL 0.03 installs two editable numbered Perl listings. Start
+C<anterepl> in an interactive terminal and enter:
 
     LOAD breakout.bperl
     RUN
 
-In an interactive terminal, use Ctrl-C as RUN/STOP and C<CONT>
-(C<RRRRR>) to resume from the same game state. C<DUMP $ball> inspects
-the stopped brick-breaker. Esc ends the game, and RUN starts fresh.
-Source edits clear the stopped game. C<LOAD rail-gunner.bperl> loads the
-Rail Gunner terminal edition. Try C<DUMP $ship> after stopping. A local
-file takes precedence over a bundled game. Use an explicit filename on
-your first SAVE of a bundled listing.
+Use Left and Right to move the paddle, Space to launch the ball, and P
+to pause or resume.
 
-When the court cannot fit, gameplay pauses and shows the required
-terminal size. Enlarge the terminal and press Enter to resume.
+To play the terminal edition of Rail Gunner, enter:
 
-Saif Ahmed (SAIFTYNET) wrote L<PerlayStation Breakout|https://blogs.perl.org/users/saif/2023/01/my-family-and-other-fish.html>,
-which inspired the bundled original brick-breaker. His Term::Graille
-is an optional canvas backend. Rail Gunner is by Brett Estrade and
-Andrew Gillham and ships under the MIT license in its listing.
+    LOAD rail-gunner.bperl
+    RUN
+
+Press M on the title screen to cycle through Classic, Conway Life,
+HighLife, Rule 30, and Rule 110. Press Enter to start. Use the arrow
+keys to move, Space to toggle continuous fire, and P to pause or resume.
+
+In either demo, Ctrl-C is RUN/STOP. C<DUMP $ball> in Breakout or
+C<DUMP $ship> in Rail Gunner inspects the stopped game. C<CONT> or
+C<RRRRR> resumes it. Esc ends the game. C<RUN> starts a fresh game
+from the listing. Use C<LIST> or C<EDIT> to explore the source. A
+same-named local file takes precedence over a bundled demo. Use an
+explicit filename such as C<SAVE my-breakout.bperl> to save a copy.
+
+An 80 by 24 terminal fits either game. If the court cannot fit,
+the game pauses and reports the required size. Enlarge the terminal
+and press Enter to resume. C<Term::Graille> 0.10 or later provides
+an optional graphics backend.
+
+=head2 Game timing and terminal output
+
+Games target 20 ticks per second. During play, AnteREPL sends only
+the changed portions of the screen. When drawing falls behind,
+AnteREPL can advance up to two ticks before presenting the next frame.
+On the Linux development VM at 80 by 24 with Term::Graille 0.10,
+scripted opening play averaged 14 terminal bytes per tick for Breakout
+and 216 for Rail Gunner Classic. These figures depend on gameplay
+and terminal dimensions.
+
+The original brick-breaker was inspired by Saif Ahmed (SAIFTYNET),
+author of L<PerlayStation Breakout|https://blogs.perl.org/users/saif/2023/01/my-family-and-other-fish.html>
+and Term::Graille. Rail Gunner is by Brett Estrade and Andrew Gillham
+and carries its MIT license in the listing. See the
+L<demo games guide|https://github.com/oodler577/p5-App-AnteREPL/wiki/Games>
+for more examples.
 
 =head1 SCREEN EDITING AND MULTILINE INPUT
 
