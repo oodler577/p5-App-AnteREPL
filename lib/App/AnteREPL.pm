@@ -1,4 +1,6 @@
-use 5.016;
+# Check the minimum without adding a version declaration to string evals.
+BEGIN { require 5.016; }
+use feature ':5.16';
 use strict;
 use warnings;
 
@@ -15,7 +17,7 @@ use App::AnteREPL::Shorthand ();
 
 our $VERSION = '0.01';
 our $PROGRAM_VERSION = '0.1';
-our $FAREWELL = 'Thank, we hope something good happens to you today!';
+our $FAREWELL = 'Thank you, i hope something good happens to you today!';
 my $next_workspace = 0;
 my $max_line = 999_999_999;
 
@@ -35,6 +37,7 @@ my %guarded_shortcuts = map { $_ => 1 } qw(C D1 E1 E2 I L1 N Q R1 R2 R3 S U V V0
 
 sub _expand_short_command {
     my ($source) = @_;
+    $source =~ s/\A(\s*)L,(?=\s|\z)/$1LIST/;
     return $source unless $source =~ /\A(\s*)([A-Z][0-9]*)(!?)(?=\s|\z)/;
     my ($leading, $short, $force, $end) = ($1, $2, $3, $+[0]);
     return $source unless exists $short_commands{$short};
@@ -449,7 +452,7 @@ sub import_source {
 
 sub export_source {
     my ($self, $path) = @_;
-    my $prelude = "#!/usr/bin/env perl\nuse 5.016;\nuse strict;\nuse warnings;\nno strict 'vars';\nno warnings 'once';\nuse feature 'say';\n";
+    my $prelude = "#!/usr/bin/env perl\nBEGIN { require 5.016; }\nuse feature ':5.16';\nuse strict;\nuse warnings;\nno strict 'vars';\nno warnings 'once';\nuse feature 'say';\n";
     $self->_confirm_destructive("Overwrite file '$path'") if -e $path || -l $path;
     _write_text($path, $prelude . $self->source);
     return $path;
@@ -823,7 +826,7 @@ SHORTCUTS (one uppercase letter, optionally followed by a digit)
   D    DUMP             D1   DEL / DELETE
   E    EVAL             E1   EDIT              E2   EXPORT
   F    FUNCTIONS        H    HELP              I    IMPORT
-  L    LIST             L1   LOAD
+  L    LIST             L,   LIST             L1   LOAD
   L2   LIST SLOW        L3   LIST PAUSE
   N    NEW / CLEAR      P    PEEK              Q    QUIT / EXIT
   R    RUN              R1   RENUM / REORDER
@@ -905,6 +908,8 @@ ENTERING AND RUNNING PERL
                         keeping stored lines and cancelling unfinished input.
   : exact source        In AUTO, store a literal line without continuation.
   RUN                   Execute the whole stored program in numerical order.
+                        Perl version declarations such as use v5.10; work
+                        in RUN and EVAL. say $^V shows the running Perl.
   EVAL code             Uppercase only: execute Perl, including during AUTO.
                         EVAL leaves AUTO on. AUTO OFF resumes ordinary input.
                         EVAL do { ... } groups multiline code without storing.
@@ -1011,7 +1016,7 @@ SHELL AND EXIT
   QUIT / EXIT           Exit on a fresh line; protect unsaved source unless !.
                         Outside AUTO, Ctrl-D also exits if source is saved.
                         Interactive exits print:
-                        Thank, we hope something good happens to you today!
+                        Thank you, i hope something good happens to you today!
 
 SCREEN KEYS
   Arrows                Move through screen text, including LIST output.
@@ -2122,7 +2127,11 @@ App::AnteREPL - BASIC-style program editing with real Perl execution
 App::AnteREPL installs the C<anterepl> executable, with the banner
 C<*** PERL ANTE REPL V0.1 ***>. It combines
 immediate Perl execution with an in-memory program indexed by line numbers.
-It requires Perl 5.16 or newer. Type HELP for the command reference.
+AnteREPL requires Perl 5.16 or newer. C<say $^V> displays the interpreter
+running the session. A declaration such as C<use v5.10;> in RUN or EVAL
+sets the minimum Perl version and selects features for that code.
+A stored shebang is treated as a comment by RUN.
+Type HELP for the command reference.
 
 Install from a release archive with C<cpanm ./App-AnteREPL-0.01.tar.gz>, or
 run C<perl Makefile.PL>, C<make test>, and C<make install> in the distribution.
@@ -2503,6 +2512,7 @@ indentation when a listed screen row is edited and submitted again.
     LIST
     LIST 10
     LIST 10-50
+    L, 10-50
     LIST 10-
     LIST -50
     LIST10-50
@@ -2659,7 +2669,7 @@ changes. The save filename is not rolled back by UNDO. Editing does not save
 your source file: use SAVE afterward. No automatic crash recovery is provided.
 
 Interactive exits through QUIT, EXIT, Q, their C<!> forms, or Ctrl-D print
-C<Thank, we hope something good happens to you today!> on its own line.
+C<Thank you, i hope something good happens to you today!> on its own line.
 In screen mode this happens after restoring the original terminal display
 and default cursor style. The farewell is omitted from piped/batch output.
 

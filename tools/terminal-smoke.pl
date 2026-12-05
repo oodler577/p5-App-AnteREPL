@@ -412,6 +412,11 @@ command('say triple 14', '56');
 print "PASS: FUNCTIONS lists live names and redefinition warns without confirmation\n";
 command('RESET', 'Perl workspace reset; program retained.');
 command('$_ = "red"', '$_ = "red"');
+send_text("10 use v5.10;\r20 sub version_greeting { say 'version-ok' }\r");
+command('L, 10-10', '10 use v5.10;');
+send_text("RUN\r");
+command('version_greeting()', 'version-ok');
+send_text("NEW!\r");
 command('EVAL s /red/blue/', 'EVAL s /red/blue/');
 command('say $_', 'blue');
 command('E sub ar ($) { say $_[0] }', 'E sub ar ($) { say $_[0] }');
@@ -632,9 +637,10 @@ for my $command ('QUIT', 'QUIT!', 'EXIT', 'EXIT!', 'Q', 'Q!', 'Ctrl-D') {
     ($transcript, $eof, $reaped) = ('', 0, 0);
     wait_for(sub { index($transcript, 'Type HELP for commands.') >= 0 }, "$command startup");
     if ($command =~ /!/) {
-        command('10 say "unsaved"', '10 say "unsaved"');
-        send_text("QUIT\r");
-        wait_for(sub { has_prefix('Unsaved program.') }, 'QUIT keeps unsaved source');
+        my $offset = length $transcript;
+        send_text("10 say \"unsaved\"\rQUIT\r");
+        wait_for(sub { index($transcript, 'Unsaved program.', $offset) >= 0 },
+            'QUIT keeps unsaved source');
     }
     if ($command eq 'Ctrl-D') {
         send_text('print "last-output"' . "\r");
@@ -647,7 +653,7 @@ for my $command ('QUIT', 'QUIT!', 'EXIT', 'EXIT!', 'Q', 'Q!', 'Ctrl-D') {
         send_text("yes\r");
     }
     finish_repl();
-    check($transcript =~ /(?:\A|\r?\n)Thank, we hope something good happens to you today!\r?\n\z/,
+    check($transcript =~ /(?:\A|\r?\n)Thank you, i hope something good happens to you today!\r?\n\z/,
         "$command did not print the farewell on a fresh line");
     check(index($transcript, 'Bareword') < 0 && index($transcript, 'syntax error') < 0,
         "$command reached Perl instead of the command dispatcher");
@@ -682,7 +688,7 @@ check($reaped, 'REPL did not exit');
 # farewell when the VM or terminal transport delivers its final bytes late.
 my $drain_deadline = now() + 2;
 while (!$eof && now() < $drain_deadline) { read_available(0.05); }
-my $farewells = () = $transcript =~ /Thank, we hope something good happens to you today!/g;
+my $farewells = () = $transcript =~ /Thank you, i hope something good happens to you today!/g;
 check($farewells == 1, "interactive exit must print exactly one farewell (got $farewells)");
 my $settings = POSIX::Termios->new;
 $settings->getattr(fileno($pty)) or die "Cannot read terminal settings: $!\n";

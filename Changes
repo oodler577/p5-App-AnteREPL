@@ -1,3 +1,8 @@
+Unreleased
+     - allow Perl version declarations in RUN, EVAL, and exported scripts
+     - add L, as a LIST shortcut, including ranges
+     - update the interactive exit message
+
 0.01 2026-11-16
      - initial App::AnteREPL release, with the anterepl executable
      - added scrolling screen editing, numbered source, RUN, LIST ranges,

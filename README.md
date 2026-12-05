@@ -86,7 +86,7 @@ The legend shows commands to type and submit with Enter, such as H for HELP.
 The input loop blinks the cursor every half second; insert requests a bar
 and overwrite a block, subject to terminal shape support. CLS clears the interior and retains the frame.
 `--plain` uses normal terminal input without the frame, legend, or cursor styling.
-Interactive exits print: `Thank, we hope something good happens to you today!`
+Interactive sessions close with `Thank you, i hope something good happens to you today!`
 PageUp cannot reach an invisible history.
 
 Making the window smaller cuts off rows and columns. AnteREPL warns and keeps

@@ -99,7 +99,26 @@ Enter `CLS`; it must clear the display. Then `say twice 21` must still print 42.
 If an entry unexpectedly keeps collecting lines, Ctrl-C cancels it while
 keeping the REPL open. Ctrl-D outside AUTO exits when the stored program is saved.
 
+With an empty program, try these lines:
+
+~~~text
+10 use strict;
+20 use warnings;
+30 use v5.10;
+40 sub func1 { say "hi!" }
+L, 30-30
+RUN
+func1()
+EVAL use v5.10; say "one evaluation";
+say $^V
+NEW!
+~~~
+
+Expect the version declaration at line 30, then `hi!` and `one evaluation`.
+The last `say` displays the Perl version running AnteREPL.
+
 ## 6. Redefinition and cancellation
+
 
 Enter `E s triple return 4 * shift`. At `[y/N]`, press Enter.
 `say triple 14` must still print 42. Repeat the definition and answer `y`;
@@ -232,7 +251,7 @@ resets the workspace without asking; F is empty while L retains the program.
 
 Q always asks, even with saved source. No keeps the session. Q! exits without
 asking, restores the terminal and cursor style, and prints this exact farewell
-on its own line: `Thank, we hope something good happens to you today!`
+on its own line: `Thank you, i hope something good happens to you today!`
 
 Restart with:
 

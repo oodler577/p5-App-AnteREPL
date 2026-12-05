@@ -48,6 +48,10 @@ ok !$r->{auto}, 'A0 ends AUTO';
 like capture { $r->dispatch('S1') }, qr/2 lines; unsaved changes/, 'S1 reports status';
 is capture { $r->dispatch('R') }, "one\ntwo\n", 'R runs stored source';
 is capture { $r->dispatch('L 5') }, "5 say \"one\";\n", 'L accepts a separated line number';
+is capture { $r->dispatch('L,') }, "5  say \"one\";\n10 say \"two\";\n", 'L, lists the whole program';
+is capture { $r->dispatch('L, 5-5') }, "5 say \"one\";\n", 'L, accepts a range';
+is capture { $r->dispatch('EVAL sub L () { "left" }; say join ":", L, "right"') },
+    "left:right\n", 'a Perl comma expression keeps its meaning';
 my $screen = bless {}, 'ShortcutScreen';
 $r->{screen} = $screen;
 $r->dispatch('L2 5-10');

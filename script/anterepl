@@ -32,7 +32,7 @@ AUTO OFF or Ctrl-C returns to immediate mode. EDIT opens the in-memory
 program in your local editor, and EDIT ENV edits the current environment.
 QUIT or EXIT returns to the shell on a fresh line; append C<!> to discard
 unsaved source. Q asks for confirmation and Q! skips it, also in C<--plain>.
-Interactive exits print C<Thank, we hope something good happens to you today!>.
+Interactive exits print C<Thank you, i hope something good happens to you today!>.
 
 The white border encloses the whole working screen ("VRAM"); a single-line command
 legend stays below it. Type a label and Enter; these are not Ctrl-key bindings.
