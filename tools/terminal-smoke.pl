@@ -447,7 +447,7 @@ for (1 .. 3) {
     check(join('|', $view->lines) eq join('|', 'say triple 3', '9', ('') x 14), 'repeated result accumulated rows');
 }
 command('say "later-result"', 'later-result');
-send_text("\e[1;5H\e[F\e[D1\r");
+send_text("\e[1;5H\e[F\e[DD\r");
 wait_for(sub { has_line('say triple 13') && has_line('39') && $view->{row} == 2
     && ($view->lines)[2] eq 'say "later-result"' }, 'insert into earlier input without a spacer');
 check(join('|', $view->lines) eq join('|', 'say triple 13', '39', 'say "later-result"', 'later-result', ('') x 12),
@@ -578,8 +578,8 @@ wait_for(sub { has_prefix('Ambiguous shorthand:') }, 'ambiguous shorthand explai
 command('E say "still usable"', 'still usable');
 command('A', 'AUTO 5, step 5. AUTO OFF, Ctrl-C, or Ctrl-D ends entry.');
 send_text('E ar live one, two' . "\r");
-command('S1', '0 lines; unchanged; no save filename.');
-command('A0', 'AUTO off.');
+command('SS', '0 lines; unchanged; no save filename.');
+command('AAAA', 'AUTO off.');
 send_text("H\r");
 wait_for(sub { has_prefix('HELP paused') }, 'shortcut HELP pauses');
 send_text('q');
@@ -604,14 +604,14 @@ for my $plain (0, 1) {
     send_text('10 say "kept"' . "\r");
     pump_for(0.1);
     for my $cancel ("\r", "n\r", "\x04", ($plain ? () : "\e"), "\x03") {
-        $exchange->("D1 10\r", $question, 'deletion asks');
+        $exchange->("DD 10\r", $question, 'deletion asks');
         $exchange->($cancel, $cancel eq "\x03" ? qr/To leave:/ : qr/Cancelled\./, 'deletion cancelled');
         $exchange->("L\r", qr/10 say "kept";/, 'source survives cancellation');
     }
-    $exchange->("D1 10\r", $question, 'deletion asks again');
+    $exchange->("DD 10\r", $question, 'deletion asks again');
     send_text("y\r");
     pump_for(0.1);
-    $exchange->("S1\r", qr/0 lines;/, 'yes deletes');
+    $exchange->("SS\r", qr/0 lines;/, 'yes deletes');
     $exchange->("U!\r", qr/Program edit undone\./, 'forced undo');
     $exchange->("L\r", qr/10 say "kept";/, 'undo restored source');
     send_text('E a values old' . "\r");

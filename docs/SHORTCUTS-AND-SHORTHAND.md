@@ -34,25 +34,25 @@ are unchanged. Arguments keep their full-command meaning.
 | Shortcut | Full operation |
 |---|---|
 | A | AUTO |
-| A0 | AUTO OFF |
+| AAAA | AUTO OFF |
 | AA / AAA | AUTO ECHO ON / AUTO ECHO OFF |
-| C / C1 | CLS / CD (CHDIR) |
-| D / D1 | DUMP / DEL (DELETE) |
-| E / EE / E2 | EVAL / EDIT / EXPORT |
+| C / CC | CLS / CD (CHDIR) |
+| D / DD | DUMP / DEL (DELETE) |
+| E / EE / EEE | EVAL / EDIT / EXPORT |
 | F / H / I | FUNCTIONS / HELP / IMPORT |
-| L / L1 | LIST / LOAD |
-| L2 / L3 | LIST SLOW / LIST PAUSE |
+| L / LL | LIST / LOAD |
+| LLL / LLLL | LIST SLOW / LIST PAUSE |
 | N / P / Q | NEW (CLEAR) / PEEK / QUIT (EXIT) |
-| R / R1 | RUN / RENUM (REORDER) |
-| R2 / R3 | RESET / RECOVER |
-| S / S1 / U | SAVE / STATUS / UNDO |
+| R / RR | RUN / RENUM (REORDER) |
+| RRR / RRRR | RESET / RECOVER |
+| S / SS / U | SAVE / STATUS / UNDO |
 | V / V0 | ENV / ENV RESET |
 | V1 / V2 / V3 | ENV SET / ENV UNSET / ENV EDIT (EDIT ENV) |
 | V4 / V5 / V6 | ENV SAVE / ENV LOAD / ENV RELOAD |
 
-Examples: `E say "hi"`, `L 5-20`, `L2 5-20`, `C1 ..`,
+Examples: `E say "hi"`, `L 5-20`, `LLL 5-20`, `CC ..`,
 `V1 NAME "hello world"`, `S demo.pl`. Separate arguments with a space:
-`L1 file.pl` loads; `L 1` lists line 1. `L10` does neither.
+`LL file.pl` loads; `L 1` lists line 1. `L10` does neither.
 
 Wrong-case bareword hints say `REPL commands must be uppercase; try, "CLS".`
 They do not say `use CLS`, which could be confused with a Perl statement.
@@ -66,13 +66,13 @@ exit directions. Append `!` to bypass the question:
 
 | Protected operation | Forced example |
 |---|---|
-| Delete source lines | `D1! 10-30` |
-| Clear source / replace from file | `N!`, `L1! demo.pl`, `I! demo.pl` |
+| Delete source lines | `DD! 10-30` |
+| Clear source / replace from file | `N!`, `LL! demo.pl`, `I! demo.pl` |
 | Apply an editor replacement | `EE!` |
-| Renumber / undo source | `R1! 10 10`, `U!` |
-| Discard live workspace | `R2!` |
-| Clear / restore screen | `C!`, `R3!` |
-| Overwrite a file | `S! demo.pl`, `E2! standalone.pl` |
+| Renumber / undo source | `RR! 10 10`, `U!` |
+| Discard live workspace | `RRR!` |
+| Clear / restore screen | `C!`, `RRRR!` |
+| Overwrite a file | `S! demo.pl`, `EEE! standalone.pl` |
 | Replace / remove environment values | `V1! NAME value`, `V2! NAME` |
 | Reset / edit / load / reload environment | `V0!`, `V3!`, `V5! vars.env`, `V6!` |
 | Overwrite environment file | `V4! vars.env` |
@@ -139,7 +139,7 @@ letter or underscore; explicit typed forms accept either case.
 Perl keywords and existing functions take priority over bare destination names.
 If a function named a exists, `a "one", "two"` calls it; `E a a one, two`
 explicitly assigns the array. During AUTO, recognized bare named lists
-are rejected with guidance to use `E a ...`, `E h ...`, or `A0` first.
+are rejected with guidance to use `E a ...`, `E h ...`, or `AAAA` first.
 Numbered input, colon input, EDIT, IMPORT, LOAD, and RUN remain literal Perl.
 
 ## Consistent value grammar
@@ -203,10 +203,10 @@ approval, forced exit, and preserved state. Human grammar/UX review remains pend
 6. Try `E s triple return 4 * shift`. Decline and verify `say triple 14`
    is still 42; force it with `E! s ...`, then expect 56 and the normal warning.
 7. Start `A`, enter an ordinary Perl call, then `E a live one,two`.
-   Only the ordinary call should enter LIST. Finish with `A0`.
-8. In a disposable session, enter `10 say "keep"`, then `D1 10`. Test Enter,
+   Only the ordinary call should enter LIST. Finish with `AAAA`.
+8. In a disposable session, enter `10 say "keep"`, then `DD 10`. Test Enter,
    No, Ctrl-D, Esc (screen mode), and Ctrl-C; LIST must retain the line.
-   Try `y` to delete, `U!` to restore, and `D1! 10` to delete without asking.
+   Try `y` to delete, `U!` to restore, and `DD! 10` to delete without asking.
 9. Save to a temporary file with S. Modify source and S again: decline and
    confirm the file is unchanged. S! should overwrite. Test EE replacements.
 10. Test V1/V2 and V5 with disposable environment values; declining must keep

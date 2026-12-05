@@ -1,3 +1,9 @@
+0.03
+     - add a game frame loop, Ctrl-C RUN/STOP, and CONT
+     - bundle a brick-breaker inspired by Saif Ahmed and the Rail Gunner terminal edition
+     - use repeated-letter shortcuts outside the V environment family
+     - document session module loading in POD
+
 0.02 2026-12-05
      - allow Perl version declarations in RUN, EVAL, and exported scripts
      - add L, as a LIST shortcut, including ranges

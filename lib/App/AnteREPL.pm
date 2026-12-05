@@ -14,26 +14,28 @@ use File::Temp ();
 use Text::Balanced qw(extract_quotelike);
 use Text::ParseWords qw(shellwords);
 use App::AnteREPL::Shorthand ();
+use App::AnteREPL::Game ();
 
-our $VERSION = '0.02';
+our $VERSION = '0.03';
 our $PROGRAM_VERSION = '0.1';
 our $FAREWELL = 'Thank you, i hope something good happens to you today!';
 my $next_workspace = 0;
 my $max_line = 999_999_999;
+my $game_dir = File::Spec->rel2abs(File::Spec->catdir(dirname(__FILE__), 'AnteREPL', 'games'));
 
 # Exact, uppercase shortcuts only. V groups environment-variable operations.
 my %short_commands = (
-    A => 'AUTO', A0 => 'AUTO OFF', AA => 'AUTO ECHO ON', AAA => 'AUTO ECHO OFF',
-    C => 'CLS', C1 => 'CD', D => 'DUMP', D1 => 'DEL',
-    E => 'EVAL', EE => 'EDIT', E2 => 'EXPORT', F => 'FUNCTIONS', H => 'HELP',
-    I => 'IMPORT', L => 'LIST', L1 => 'LOAD', L2 => 'LIST SLOW', L3 => 'LIST PAUSE',
+    A => 'AUTO', AAAA => 'AUTO OFF', AA => 'AUTO ECHO ON', AAA => 'AUTO ECHO OFF',
+    C => 'CLS', CC => 'CD', D => 'DUMP', DD => 'DEL',
+    E => 'EVAL', EE => 'EDIT', EEE => 'EXPORT', F => 'FUNCTIONS', H => 'HELP',
+    I => 'IMPORT', L => 'LIST', LL => 'LOAD', LLL => 'LIST SLOW', LLLL => 'LIST PAUSE',
     N => 'NEW', P => 'PEEK', Q => 'QUIT',
-    R => 'RUN', R1 => 'RENUM', R2 => 'RESET', R3 => 'RECOVER',
-    S => 'SAVE', S1 => 'STATUS', U => 'UNDO',
+    R => 'RUN', RR => 'RENUM', RRR => "RESET", RRRR => "RECOVER", RRRRR => "CONT",
+    S => 'SAVE', SS => 'STATUS', U => 'UNDO',
     V => 'ENV', V0 => 'ENV RESET', V1 => 'ENV SET', V2 => 'ENV UNSET',
     V3 => 'ENV EDIT', V4 => 'ENV SAVE', V5 => 'ENV LOAD', V6 => 'ENV RELOAD',
 );
-my %guarded_shortcuts = map { $_ => 1 } qw(C D1 EE E2 I L1 N Q R1 R2 R3 S U V V0 V1 V2 V3 V4 V5 V6);
+my %guarded_shortcuts = map { $_ => 1 } qw(C DD EE EEE I LL N Q RR RRR RRRR S U V V0 V1 V2 V3 V4 V5 V6);
 
 sub _expand_short_command {
     my ($source) = @_;
@@ -44,7 +46,7 @@ sub _expand_short_command {
     my ($command, $option) = split / /, $short_commands{$short}, 2;
     my $tail = substr($source, $end);
     # LIST's mode follows its optional range; other fixed options precede args.
-    return "$leading$command$force$tail $option" if $short eq 'L2' || $short eq 'L3';
+    return "$leading$command$force$tail $option" if $short eq 'LLL' || $short eq 'LLLL';
     return "$leading$command$force" . (defined $option ? " $option" : '') . $tail;
 }
 
@@ -188,7 +190,7 @@ sub _command_case_error {
     my $upper = uc $word;
     return $error if $word eq $upper;
     return $error unless exists $short_commands{$upper}
-        || $upper =~ /\A(?:AUTO|ENV|LIST[0-9]*|RUN|EDIT|DEL|DELETE|RENUM|REORDER|UNDO|SAVE|LOAD|IMPORT|EXPORT|NEW|CLEAR|CLS|RECOVER|RESET|FUNCTIONS|STATUS|HELP|QUIT|EXIT|EVAL|DUMP|PEEK|CD|CHDIR)\z/;
+        || $upper =~ /\A(?:AUTO|ENV|LIST[0-9]*|RUN|CONT|EDIT|DEL|DELETE|RENUM|REORDER|UNDO|SAVE|LOAD|IMPORT|EXPORT|NEW|CLEAR|CLS|RECOVER|RESET|FUNCTIONS|STATUS|HELP|QUIT|EXIT|EVAL|DUMP|PEEK|CD|CHDIR)\z/;
     {
         no strict 'refs';
         return $error if defined &{ $self->{workspace} . '::' . $word };
@@ -234,6 +236,7 @@ sub _replace {
         if grep { !exists $lines->{$_} || $lines->{$_} ne $self->{lines}{$_} } keys %{ $self->{lines} };
     push @{ $self->{undo} }, { %{ $self->{lines} } };
     shift @{ $self->{undo} } if @{ $self->{undo} } > 50;
+    delete $self->{stopped_game};
     $self->{lines} = { %$lines };
     return 1;
 }
@@ -327,6 +330,7 @@ sub undo {
     my ($self) = @_;
     die "Nothing to undo.\n" unless @{ $self->{undo} };
     $self->_confirm_destructive('Replace the current program with its previous source version');
+    delete $self->{stopped_game};
     $self->{lines} = pop @{ $self->{undo} };
     return 1;
 }
@@ -394,7 +398,11 @@ sub save {
 sub load {
     my ($self, $path, $force) = @_;
     $self->_guard('LOAD', $force);
-    my $text = _read_text($path);
+    my $bundled;
+    if ($path =~ /\A(?:breakout|rail-gunner)\.bperl\z/ && !-e $path && !-l $path) {
+        $bundled = File::Spec->catfile($game_dir, $path);
+    }
+    my $text = _read_text($bundled // $path);
     if ($text !~ /\A# (?:PERL ANTE REPL|BASIC PERL)\b/ && $path !~ /\.bperl\z/i) {
         my $lines = _source_lines($text);
         $self->_confirm_destructive('Replace the stored program and its save filename')
@@ -421,7 +429,8 @@ sub load {
     $self->_confirm_destructive('Replace the stored program and its save filename')
         if keys %{ $self->{lines} } || defined $self->{filename};
     $self->_replace(\%lines);
-    $self->{filename} = File::Spec->rel2abs($path);
+    delete $self->{stopped_game};
+    $self->{filename} = $bundled ? undef : File::Spec->rel2abs($path);
     $self->{format} = 'native';
     $self->{saved} = $self->listing;
     return scalar keys %lines;
@@ -684,6 +693,7 @@ sub _has_function {
 
 sub reset_workspace {
     $_[0]->_confirm_destructive('Discard live workspace variables and functions');
+    delete $_[0]->{stopped_game};
     $_[0]->{workspace} = 'App::AnteREPL::Workspace::S' . ++$next_workspace;
 }
 
@@ -719,7 +729,28 @@ sub evaluate {
 
 sub run {
     my ($self) = @_;
-    return $self->evaluate($self->source, 1);
+    delete $self->{stopped_game};
+    local $App::AnteREPL::Game::registration = [];
+    my $result = $self->evaluate($self->source, 1);
+    my ($game) = @{ $App::AnteREPL::Game::registration };
+    $self->_play_game($game) if $game;
+    return $result;
+}
+
+sub continue_game {
+    my ($self) = @_;
+    my $game = delete $self->{stopped_game} or die "No stopped game. Use RUN to start one.\n";
+    $self->_play_game($game);
+}
+
+sub _play_game {
+    my ($self, $game) = @_;
+    die "Games require interactive screen mode. Start anterepl in a terminal without --plain.\n"
+        unless $self->{screen} && $self->{screen}{entered};
+    if ($game->play($self->{screen})) {
+        $self->{stopped_game} = $game;
+        print "BREAK (CONT resumes, RUN restarts).\n";
+    }
 }
 
 sub inspect_value {
@@ -759,7 +790,7 @@ sub needs_more {
     $source = _expand_short_command($source);
     # Numbered lines and REPL/file/shell commands keep their own input grammar.
     return 0 if $source =~ /\A\s*(?:[0-9]+(?:[\s:]|\z)|!)/;
-    return 0 if $source =~ /\A\s*(?:AUTO|ENV|LIST|RUN|EDIT|DEL|DELETE|RENUM|REORDER|UNDO|SAVE|LOAD|IMPORT|EXPORT|NEW|CLEAR|CLS|RECOVER|RESET|FUNCTIONS|STATUS|HELP|QUIT|EXIT|CD|CHDIR)\b/;
+    return 0 if $source =~ /\A\s*(?:AUTO|ENV|LIST|RUN|CONT|EDIT|DEL|DELETE|RENUM|REORDER|UNDO|SAVE|LOAD|IMPORT|EXPORT|NEW|CLEAR|CLS|RECOVER|RESET|FUNCTIONS|STATUS|HELP|QUIT|EXIT|CD|CHDIR)\b/;
     my @stack;
     my %close = (')' => '(', ']' => '[', '}' => '{');
     my $trivia = qr/(?:\s|\#[^\n]*(?:\n|\z))*/;
@@ -820,33 +851,33 @@ Valid Perl keywords and user functions keep their normal meaning.
 Quote filenames and values containing spaces.
 
 UPPERCASE COMMAND SHORTCUTS
-  A    AUTO             A0   AUTO OFF
+  A    AUTO             AAAA   AUTO OFF
   AA   AUTO ECHO ON      AAA  AUTO ECHO OFF
-  C    CLS              C1   CD / CHDIR
-  D    DUMP             D1   DEL / DELETE
-  E    EVAL             EE   EDIT              E2   EXPORT
+  C    CLS              CC   CD / CHDIR
+  D    DUMP             DD   DEL / DELETE
+  E    EVAL             EE   EDIT              EEE   EXPORT
   F    FUNCTIONS        H    HELP              I    IMPORT
-  L    LIST             L,   LIST             L1   LOAD
-  L2   LIST SLOW        L3   LIST PAUSE
+  L    LIST             L,   LIST             LL   LOAD
+  LLL   LIST SLOW        LLLL   LIST PAUSE
   N    NEW / CLEAR      P    PEEK              Q    QUIT / EXIT
-  R    RUN              R1   RENUM / REORDER
-  R2   RESET            R3   RECOVER
-  S    SAVE             S1   STATUS            U    UNDO
+  R    RUN              RR   RENUM / REORDER
+  RRR   RESET            RRRR   RECOVER        RRRRR  CONT
+  S    SAVE             SS   STATUS            U    UNDO
   V    ENV              V0   ENV RESET         V1   ENV SET
   V2   ENV UNSET        V3   ENV EDIT / EDIT ENV
   V4   ENV SAVE         V5   ENV LOAD          V6   ENV RELOAD
 
   Arguments keep their meaning. Examples: E say "hi", L 5-20,
-  L2 5-20 (LIST 5-20 SLOW), C1 .., V1 NAME "value", S demo.pl, Q!.
-  Space separates arguments: L1 loads a file; L 1 lists line 1.
+  LLL 5-20 (LIST 5-20 SLOW), CC .., V1 NAME "value", S demo.pl, Q!.
+  Space separates arguments: LL loads a file; L 1 lists line 1.
   Shortcuts are not expanded inside Perl
   code or stored source. Full names still work. E also accepts definition tags.
 
 CONFIRMATION FOR DESTRUCTIVE SHORTCUTS
   A shortcut that discards/replaces state asks Continue? [y/N]. Only y or yes
   approves. Enter, No, Ctrl-D, or Esc (screen mode) cancels; Ctrl-C interrupts.
-  Add ! to skip confirmation: D1! 10-30, R2!, S! demo.pl, Q!.
-  Supported force forms: C! D1! EE! E2! I! L1! N! Q! R1! R2! R3! S! U!
+  Add ! to skip confirmation: DD! 10-30, RRR!, S! demo.pl, Q!.
+  Supported force forms: C! DD! EE! EEE! I! LL! N! Q! RR! RRR! RRRR! S! U!
   V! V0! V1! V2! V3! V4! V5! V6!; E! for shorthand definitions only.
   New files and new values do not ask; replacements do. Q always asks.
   Editors prepare changes first, then ask before replacing current state.
@@ -908,6 +939,9 @@ ENTERING AND RUNNING PERL
                         keeping stored lines and cancelling unfinished input.
   : exact source        In AUTO, store a literal line without continuation.
   RUN                   Execute the whole stored program in numerical order.
+  CONT                  Resume a game stopped with Ctrl-C. RUN starts fresh.
+  LOAD breakout.bperl    Load the bundled brick-breaker from any directory.
+  LOAD rail-gunner.bperl Load the bundled Rail Gunner terminal edition.
                         Perl version declarations such as use v5.10; work
                         in RUN and EVAL. say $^V shows the running Perl.
   EVAL code             Uppercase only: execute Perl, including during AUTO.
@@ -959,7 +993,7 @@ LISTING, EDITING, AND RECOVERY
   RECOVER               Restore the saved pre-shrink screen, only if it fits.
                         Replaces current screen text; never runs code or
                         changes stored source. Screen mode only. RECOVER has
-                        no ! suffix; shortcut R3! bypasses confirmation.
+                        no ! suffix; shortcut RRRR! bypasses confirmation.
   NEW / CLEAR           Clear source and its filename; retain Perl variables.
   RESET                 Fresh Perl workspace; retain source and live %ENV.
   STATUS                Line count, save status, filename, and AUTO next/step.
@@ -1125,7 +1159,7 @@ sub dispatch {
         die "Shell command failed (status $status).\n" if $status;
         return 1;
     }
-    if ($line =~ /\A\s*(AUTO|ENV|LIST|RUN|EDIT|DEL|DELETE|RENUM|REORDER|UNDO|SAVE|LOAD|IMPORT|EXPORT|NEW|CLEAR|CLS|RECOVER|RESET|FUNCTIONS|STATUS|HELP|QUIT|EXIT|EVAL|CD|CHDIR)(!?)(?:\s+(.*?))?\s*\z/s) {
+    if ($line =~ /\A\s*(AUTO|ENV|LIST|RUN|CONT|EDIT|DEL|DELETE|RENUM|REORDER|UNDO|SAVE|LOAD|IMPORT|EXPORT|NEW|CLEAR|CLS|RECOVER|RESET|FUNCTIONS|STATUS|HELP|QUIT|EXIT|EVAL|CD|CHDIR)(!?)(?:\s+(.*?))?\s*\z/s) {
         my ($command, $force, $tail) = ($1, $2, defined $3 ? $3 : '');
         die "The ! suffix is only supported by LOAD, IMPORT, NEW, CLEAR, QUIT, and EXIT.\n"
             if $force && $command !~ /\A(?:LOAD|IMPORT|NEW|CLEAR|QUIT|EXIT)\z/;
@@ -1163,7 +1197,8 @@ sub dispatch {
         }
         else {
             _args($tail, 0, 0, $command);
-            if ($command eq 'RUN') { $self->run; }
+            if ($command eq "RUN") { $self->run; }
+            elsif ($command eq "CONT") { $self->continue_game; }
             elsif ($command eq 'EDIT') {
                 print $self->edit ? "Program updated; lines numbered 10,20,...\n" : "Program unchanged.\n";
             }
@@ -1197,7 +1232,7 @@ sub dispatch {
     }
     my $implicit = App::AnteREPL::Shorthand->implicit($line, sub { $self->_has_function($_[0]) });
     if (defined $implicit) {
-        die "List shorthand is immediate input. Try E a name values or E h name pairs during AUTO, or A0 first.\n"
+        die "List shorthand is immediate input. Try E a name values or E h name pairs during AUTO, or AAAA first.\n"
             if $self->{auto};
         $self->_evaluate_definition($implicit);
     }
@@ -1591,9 +1626,11 @@ sub append {
 }
 
 sub render {
-    my ($self) = @_;
-    $self->dimensions;
-    $self->_fit;
+    my ($self, $game_rows, $game_legend) = @_;
+    unless ($game_rows) {
+        $self->dimensions;
+        $self->_fit;
+    }
     return unless $self->{entered};
     my ($h, $w) = ($self->{height}, $self->{width});
     my $framed = $self->{framed};
@@ -1608,8 +1645,8 @@ sub render {
     }
     for my $offset (0 .. $h - 1) {
         my $row = $self->{rows}[$offset];
-        my $text = $row ? $row->{text} : '';
-        $text = $self->{list_status} if $self->{list_status}
+        my $text = $game_rows ? ($game_rows->[$offset] // "") : $row ? $row->{text} : "";
+        $text = $self->{list_status} if !$game_rows && $self->{list_status}
             && $offset == $self->{row} && $text eq '';
         $text = substr($text, 0, $w);
         $frame .= "\e[" . ($offset + 1 + !!$framed) . ";1H\e[2K";
@@ -1619,12 +1656,17 @@ sub render {
     }
     if ($framed) {
         $frame .= "\e[" . ($h + 2) . ";1H\e[2K$edge\x{2514}" . ("\x{2500}" x $w) . "\x{2518}$normal";
-        my @legend = $self->legend_lines;
+        my @legend = $game_rows ? substr($game_legend, 0, $w) : $self->legend_lines;
         for my $i (0 .. $#legend) {
             my $text = $legend[$i];
             $text =~ s/(\A|  )([A-Z]+[0-9]*)(?= |\z)/$1\e[7m$2\e[27m/g;
             $frame .= "\e[" . ($h + 3 + $i) . ";1H\e[2K$text$normal";
         }
+    }
+    if ($game_rows) {
+        print {$self->{out}} $frame if ($self->{last_frame} // "") ne $frame;
+        $self->{last_frame} = $frame;
+        return;
     }
     $frame .= "\e[" . ($self->{row} + 1 + !!$framed) . ';' . ($self->{col} + 1 + !!$framed) . 'H';
     $frame .= $self->{insert} ? "\e[6 q" : "\e[2 q";
@@ -1650,7 +1692,7 @@ sub legend_lines {
     my @rows;
     for my $items (
         ['H Help', 'Q Quit', 'L List', 'R Run', 'E Eval', 'A Auto',
-            'EE Edit', 'S Save', 'L1 Load', 'C Cls', 'F Subs', 'V Env'],
+            'EE Edit', 'S Save', 'LL Load', 'C Cls', 'F Subs', 'V Env'],
     ) {
         my $text = '';
         for my $item (@$items) {
@@ -2133,7 +2175,7 @@ sets the minimum Perl version and selects features for that code.
 A stored shebang is treated as a comment by RUN.
 Type HELP for the command reference.
 
-Install from a release archive with C<cpanm ./App-AnteREPL-0.02.tar.gz>, or
+Install from a release archive with C<cpanm ./App-AnteREPL-0.03.tar.gz>, or
 run C<perl Makefile.PL>, C<make test>, and C<make install> in the distribution.
 For development without installation, use C<perl -Ilib script/anterepl>.
 
@@ -2175,25 +2217,25 @@ follow C<E> and are distinct from uppercase REPL commands.
 Every command has an uppercase shortcut. Some repeat a letter or include a digit.
 Full names remain available, and arguments keep the same meaning:
 
-    A   AUTO                 A0  AUTO OFF
+    A   AUTO                 AAAA  AUTO OFF
     AA  AUTO ECHO ON         AAA  AUTO ECHO OFF
-    C   CLS                  C1  CD / CHDIR
-    D   DUMP                 D1  DEL / DELETE
-    E   EVAL                 EE  EDIT                 E2  EXPORT
+    C   CLS                  CC  CD / CHDIR
+    D   DUMP                 DD  DEL / DELETE
+    E   EVAL                 EE  EDIT                 EEE  EXPORT
     F   FUNCTIONS            H   HELP                 I   IMPORT
-    L   LIST                 L1  LOAD
-    L2  LIST SLOW            L3  LIST PAUSE
+    L   LIST                 LL  LOAD
+    LLL  LIST SLOW            LLLL  LIST PAUSE
     N   NEW / CLEAR          P   PEEK                 Q   QUIT / EXIT
-    R   RUN                  R1  RENUM / REORDER
-    R2  RESET                R3  RECOVER
-    S   SAVE                 S1  STATUS               U   UNDO
+    R   RUN                  RR  RENUM / REORDER
+    RRR  RESET                RRRR  RECOVER            RRRRR  CONT
+    S   SAVE                 SS  STATUS               U   UNDO
     V   ENV                  V0  ENV RESET            V1  ENV SET
     V2  ENV UNSET            V3  ENV EDIT / EDIT ENV
     V4  ENV SAVE             V5  ENV LOAD             V6  ENV RELOAD
 
-C<V> groups environment-variable operations. C<L2 5-20> means
-C<LIST 5-20 SLOW>; C<L3 5-20> means C<LIST 5-20 PAUSE>. Separate arguments with
-spaces: C<L1 file.pl> loads, while C<L 1> lists line 1. There is no prefix
+C<V> groups environment-variable operations. C<LLL 5-20> means
+C<LIST 5-20 SLOW>; C<LLLL 5-20> means C<LIST 5-20 PAUSE>. Separate arguments with
+spaces: C<LL file.pl> loads, while C<L 1> lists line 1. There is no prefix
 guessing. Full command names retain their existing behavior.
 
 =head2 Confirmation and force
@@ -2202,13 +2244,13 @@ Destructive shortcuts ask C<Continue? [y/N]> before discarding or replacing
 state. Only C<y> or C<yes> approves. Enter, No, Ctrl-D, and Esc in screen mode
 cancel; Ctrl-C interrupts. Append C<!> to skip the question:
 
-    D1! 10-30
-    R2!
+    DD! 10-30
+    RRR!
     S! demo.pl
     Q!
 
-The supported force forms are C<C!>, C<D1!>, C<EE!>, C<E2!>, C<I!>, C<L1!>,
-C<N!>, C<Q!>, C<R1!>, C<R2!>, C<R3!>, C<S!>, C<U!>, C<V!>, and C<V0!>
+The supported force forms are C<C!>, C<DD!>, C<EE!>, C<EEE!>, C<I!>, C<LL!>,
+C<N!>, C<Q!>, C<RR!>, C<RRR!>, C<RRRR!>, C<S!>, C<U!>, C<V!>, and C<V0!>
 through C<V6!>. They protect source replacement/deletion, the live workspace,
 screen clearing/recovery, file overwrites, and environment changes. New files
 and new values do not ask. Q always asks, even when source is saved, because
@@ -2691,6 +2733,27 @@ Interactive exits through QUIT, EXIT, Q, their C<!> forms, or Ctrl-D print
 C<Thank you, i hope something good happens to you today!> on its own line.
 In screen mode this happens after restoring the original terminal display
 and default cursor style. The farewell is omitted from piped/batch output.
+
+=head1 BUNDLED GAMES
+
+    LOAD breakout.bperl
+    RUN
+
+In an interactive terminal, use Ctrl-C as RUN/STOP and C<CONT>
+(C<RRRRR>) to resume from the same game state. C<DUMP $ball> inspects
+the stopped brick-breaker. Esc ends the game, and RUN starts fresh.
+Source edits clear the stopped game. C<LOAD rail-gunner.bperl> loads the
+Rail Gunner terminal edition. Try C<DUMP $ship> after stopping. A local
+file takes precedence over a bundled game. Use an explicit filename on
+your first SAVE of a bundled listing.
+
+When the court cannot fit, gameplay pauses and shows the required
+terminal size. Enlarge the terminal and press Enter to resume.
+
+Saif Ahmed (SAIFTYNET) wrote L<PerlayStation Breakout|https://blogs.perl.org/users/saif/2023/01/my-family-and-other-fish.html>,
+which inspired the bundled original brick-breaker. His Term::Graille
+is an optional canvas backend. Rail Gunner is by Brett Estrade and
+Andrew Gillham and ships under the MIT license in its listing.
 
 =head1 SCREEN EDITING AND MULTILINE INPUT
 

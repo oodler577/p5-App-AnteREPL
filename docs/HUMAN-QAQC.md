@@ -163,29 +163,29 @@ Expect only these stored lines, with code starting in the same column:
 
 RUN prints first and second; live contains one and two. AUTO does not echo a
 second numbered copy by default. Start A again, then Ctrl-C: AUTO ends and exit
-instructions appear; the REPL stays open. A0 also ends AUTO.
+instructions appear; the REPL stays open. AAAA also ends AUTO.
 
 ## 8. Delete, undo, ranges, and forced actions
 
-Enter `D1 5`. Test cancellation with Enter, `n`, Ctrl-D, Esc, and Ctrl-C,
+Enter `DD 5`. Test cancellation with Enter, `n`, Ctrl-D, Esc, and Ctrl-C,
 reissuing the command each time. After each cancellation, L must retain both
-lines. Then issue D1 again and answer `y`: line 5 disappears.
+lines. Then issue DD again and answer `y`: line 5 disappears.
 
 ```text
 U!
 L 5-10
-D1! 5
+DD! 5
 U!
-R1 20 20
+RR 20 20
 ```
 
-Forced deletion and undo do not ask. Decline R1: numbers stay 5 and 10.
-`R1! 20 20` changes them to 20 and 40; `U!` restores 5 and 10.
+Forced deletion and undo do not ask. Decline RR: numbers stay 5 and 10.
+`RR! 20 20` changes them to 20 and 40; `U!` restores 5 and 10.
 
 For a long LIST, start `A 15 5` and paste enough complete `say "scroll";` lines
-to exceed the terminal height. End AUTO and try L, L2, and
-L3: listing scrolls; slow/pause modes respond to their displayed controls. Use
-`D1! 15-` afterward to remove the extra lines, retaining 5 and 10.
+to exceed the terminal height. End AUTO and try L, LLL, and
+LLLL: listing scrolls; slow/pause modes respond to their displayed controls. Use
+`DD! 15-` afterward to remove the extra lines, retaining 5 and 10.
 
 ## 9. SAVE, LOAD, and the local editor
 
@@ -206,8 +206,8 @@ Decline the overwrite; the file still contains the earlier first/second program.
 EE opens the program in EDITOR. Change a line, save, and close the editor; decline
 the REPL confirmation and verify L still shows the original source. Repeat with
 EE!; the editor's changes apply without another question. EE numbers edited
-source 10,20,... . Test `L1 session.pl`: No preserves current source; Yes reloads.
-`L1! session.pl` reloads without asking. Saved files contain source, not session
+source 10,20,... . Test `LL session.pl`: No preserves current source; Yes reloads.
+`LL! session.pl` reloads without asking. Saved files contain source, not session
 functions, variables, or screen text.
 
 ## 10. Environment values and snapshots
@@ -240,11 +240,11 @@ must never enter either. L still shows the program, and `say triple 14` is 42.
 
 Shrink the terminal: expect a crop warning with the full terminal dimensions
 needed for recovery. The frame and legend must still fit. Enlarge it: lost text must not return
-automatically. R3 asks before recovery; No retains the active screen. R3! restores
+automatically. RRRR asks before recovery; No retains the active screen. RRRR! restores
 the saved screen when the terminal is large enough. This never changes source
 or executes displayed text. A later C! discards the recovery copy.
 
-R2 asks before discarding live variables/functions. No preserves triple. R2!
+RRR asks before discarding live variables/functions. No preserves triple. RRR!
 resets the workspace without asking; F is empty while L retains the program.
 
 ## 12. Exit and plain mode
@@ -272,3 +272,17 @@ next command as an answer, and requires explicit `!` for destructive shortcuts.
 Batch output has no farewell.
 
 Automated baseline: 1,112 tests in 13 files; 24 terminal check groups passed.
+
+## Games and RUN/STOP
+
+Start in an empty directory with an 80 × 24 terminal. Enter
+`LOAD breakout.bperl` and `RUN`. Move with the arrows and launch with
+Space. Press Ctrl-C and enter `DUMP $ball`. Enter `CONT` and verify the
+same game resumes. Shrink the window until the resize message appears.
+Enlarge it, check that the game waits for Enter, then resume. Press Esc,
+edit the listing and enter `RUN` to start a new game.
+
+Load `rail-gunner.bperl` and start it with Enter. Test movement and tap
+Space once to start firing and once to stop. Try each mode using M on
+the title screen. Press Ctrl-C during a rail shot, inspect `$ship`, and
+verify `RRRRR` resumes the round. Save a copy to a new local filename.

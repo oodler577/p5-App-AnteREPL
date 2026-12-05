@@ -15,7 +15,7 @@ For a release, install the maintainer tools and then run:
 cpanm Dist::Zilla Dist::Zilla::Plugin::Metadata
 dzil test
 dzil build
-tar tzf App-AnteREPL-0.02.tar.gz
+tar tzf App-AnteREPL-0.03.tar.gz
 ```
 
 `dist.ini` uses Dist::Zilla's bundled plugins plus Metadata, which marks the
