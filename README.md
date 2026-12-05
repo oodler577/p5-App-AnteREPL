@@ -1,5 +1,7 @@
 # App::AnteREPL
 
+**AnteREPL Is Not A Shell. It’s Perl with line numbers.**
+
 `anterepl` combines immediate Perl execution with an in-memory, numbered
 program and an editable scrolling screen inspired by the C64 BASIC prompt.
 The startup banner is `*** PERL ANTE REPL V0.1 ***`.
