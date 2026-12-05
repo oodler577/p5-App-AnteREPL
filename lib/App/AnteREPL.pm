@@ -2622,6 +2622,25 @@ Editing or deleting source does not change an already defined function until
 it is redefined or RESET selects a fresh workspace. Use LIST or EDIT to revisit
 the stored definition, and C<EVAL say twice 21> to call it during AUTO.
 
+=head2 Load modules for the session
+
+With AUTO off, enter an unnumbered C<use Net::SMTP;>. Perl loads the module
+into the session, and later input and RUN can call its methods. While AUTO
+is on, enter C<EVAL use Net::SMTP;> to load it immediately.
+
+    use Net::SMTP;
+    say Net::SMTP->can('new') ? "SMTP available" : "SMTP unavailable";
+
+This checks for the constructor without opening a connection. Ordinary
+imports into the workspace package, such as C<use Scalar::Util qw(looks_like_number);>,
+also persist across evaluations. RESET switches to a fresh package, so repeat
+the import there if you need the unqualified function. Modules themselves
+remain loaded in the Perl process.
+
+LIST and SAVE work with numbered source. To make a saved program load its
+own dependency in a fresh session, include C<10 use Net::SMTP;> in the
+program before any code that needs it.
+
 =head1 DIRECTORIES
 
 CD and its alias CHDIR change AnteREPL's own working directory:
