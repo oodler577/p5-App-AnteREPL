@@ -49,9 +49,9 @@ Shorthand redefinitions ask first, as described below.
 Call it as `say triple 14`. Bare calls use Perl's normal precedence and
 prototype rules; parentheses remain available when needed for grouping.
 
-Command shortcuts need one shifted letter: `E` evaluates, `L` lists, `R` runs,
-`C` clears the screen, `H` shows HELP, and `Q` quits. Digits resolve collisions:
-`E1` edits, `L1` loads, `R1` renumbers. Every command and option has a shortcut;
+Common shortcuts include `E` for EVAL, `L` for LIST, and `R` for RUN.
+`EE` opens EDIT. `AA` turns AUTO echo on and `AAA` turns it off.
+`L1` loads and `R1` renumbers. Every command and option has a shortcut;
 `H` lists the complete table. Existing long commands still work.
 Destructive shortcuts ask `Continue? [y/N]`; append `!` to skip the question,
 for example `D1! 10-30`, `R2!`, `S! demo.pl`, or `Q!`. New files and values do

@@ -23,9 +23,9 @@ my $max_line = 999_999_999;
 
 # Exact, uppercase shortcuts only. V groups environment-variable operations.
 my %short_commands = (
-    A => 'AUTO', A0 => 'AUTO OFF', A1 => 'AUTO ECHO ON', A2 => 'AUTO ECHO OFF',
+    A => 'AUTO', A0 => 'AUTO OFF', AA => 'AUTO ECHO ON', AAA => 'AUTO ECHO OFF',
     C => 'CLS', C1 => 'CD', D => 'DUMP', D1 => 'DEL',
-    E => 'EVAL', E1 => 'EDIT', E2 => 'EXPORT', F => 'FUNCTIONS', H => 'HELP',
+    E => 'EVAL', EE => 'EDIT', E2 => 'EXPORT', F => 'FUNCTIONS', H => 'HELP',
     I => 'IMPORT', L => 'LIST', L1 => 'LOAD', L2 => 'LIST SLOW', L3 => 'LIST PAUSE',
     N => 'NEW', P => 'PEEK', Q => 'QUIT',
     R => 'RUN', R1 => 'RENUM', R2 => 'RESET', R3 => 'RECOVER',
@@ -33,12 +33,12 @@ my %short_commands = (
     V => 'ENV', V0 => 'ENV RESET', V1 => 'ENV SET', V2 => 'ENV UNSET',
     V3 => 'ENV EDIT', V4 => 'ENV SAVE', V5 => 'ENV LOAD', V6 => 'ENV RELOAD',
 );
-my %guarded_shortcuts = map { $_ => 1 } qw(C D1 E1 E2 I L1 N Q R1 R2 R3 S U V V0 V1 V2 V3 V4 V5 V6);
+my %guarded_shortcuts = map { $_ => 1 } qw(C D1 EE E2 I L1 N Q R1 R2 R3 S U V V0 V1 V2 V3 V4 V5 V6);
 
 sub _expand_short_command {
     my ($source) = @_;
     $source =~ s/\A(\s*)L,(?=\s|\z)/$1LIST/;
-    return $source unless $source =~ /\A(\s*)([A-Z][0-9]*)(!?)(?=\s|\z)/;
+    return $source unless $source =~ /\A(\s*)([A-Z]+[0-9]*)(!?)(?=\s|\z)/;
     my ($leading, $short, $force, $end) = ($1, $2, $3, $+[0]);
     return $source unless exists $short_commands{$short};
     my ($command, $option) = split / /, $short_commands{$short}, 2;
@@ -819,12 +819,12 @@ A bareword error matching a command gives an uppercase spelling hint instead.
 Valid Perl keywords and user functions keep their normal meaning.
 Quote filenames and values containing spaces.
 
-SHORTCUTS (one uppercase letter, optionally followed by a digit)
+UPPERCASE COMMAND SHORTCUTS
   A    AUTO             A0   AUTO OFF
-  A1   AUTO ECHO ON      A2   AUTO ECHO OFF
+  AA   AUTO ECHO ON      AAA  AUTO ECHO OFF
   C    CLS              C1   CD / CHDIR
   D    DUMP             D1   DEL / DELETE
-  E    EVAL             E1   EDIT              E2   EXPORT
+  E    EVAL             EE   EDIT              E2   EXPORT
   F    FUNCTIONS        H    HELP              I    IMPORT
   L    LIST             L,   LIST             L1   LOAD
   L2   LIST SLOW        L3   LIST PAUSE
@@ -846,7 +846,7 @@ CONFIRMATION FOR DESTRUCTIVE SHORTCUTS
   A shortcut that discards/replaces state asks Continue? [y/N]. Only y or yes
   approves. Enter, No, Ctrl-D, or Esc (screen mode) cancels; Ctrl-C interrupts.
   Add ! to skip confirmation: D1! 10-30, R2!, S! demo.pl, Q!.
-  Supported force forms: C! D1! E1! E2! I! L1! N! Q! R1! R2! R3! S! U!
+  Supported force forms: C! D1! EE! E2! I! L1! N! Q! R1! R2! R3! S! U!
   V! V0! V1! V2! V3! V4! V5! V6!; E! for shorthand definitions only.
   New files and new values do not ask; replacements do. Q always asks.
   Editors prepare changes first, then ask before replacing current state.
@@ -1080,7 +1080,7 @@ sub dispatch {
         return 1;
     }
     local $self->{shortcut_guard};
-    if ($line =~ /\A\s*([A-Z][0-9]*)(!?)(?=\s|\z)/ && exists $short_commands{$1}) {
+    if ($line =~ /\A\s*([A-Z]+[0-9]*)(!?)(?=\s|\z)/ && exists $short_commands{$1}) {
         my ($short, $force) = ($1, $2);
         if ($guarded_shortcuts{$short}) {
             $self->{shortcut_guard} = {label=>$short, force=>$force};
@@ -1622,7 +1622,7 @@ sub render {
         my @legend = $self->legend_lines;
         for my $i (0 .. $#legend) {
             my $text = $legend[$i];
-            $text =~ s/(\A|  )([A-Z][0-9]*)(?= |\z)/$1\e[7m$2\e[27m/g;
+            $text =~ s/(\A|  )([A-Z]+[0-9]*)(?= |\z)/$1\e[7m$2\e[27m/g;
             $frame .= "\e[" . ($h + 3 + $i) . ";1H\e[2K$text$normal";
         }
     }
@@ -1650,7 +1650,7 @@ sub legend_lines {
     my @rows;
     for my $items (
         ['H Help', 'Q Quit', 'L List', 'R Run', 'E Eval', 'A Auto',
-            'E1 Edit', 'S Save', 'L1 Load', 'C Cls', 'F Subs', 'V Env'],
+            'EE Edit', 'S Save', 'L1 Load', 'C Cls', 'F Subs', 'V Env'],
     ) {
         my $text = '';
         for my $item (@$items) {
@@ -2172,14 +2172,14 @@ follow C<E> and are distinct from uppercase REPL commands.
 
 =head1 SHORTCUTS AND SHORTHAND
 
-Every command has a shortcut with one uppercase letter and at most one digit.
+Every command has an uppercase shortcut. Some repeat a letter or include a digit.
 Full names remain available, and arguments keep the same meaning:
 
     A   AUTO                 A0  AUTO OFF
-    A1  AUTO ECHO ON         A2  AUTO ECHO OFF
+    AA  AUTO ECHO ON         AAA  AUTO ECHO OFF
     C   CLS                  C1  CD / CHDIR
     D   DUMP                 D1  DEL / DELETE
-    E   EVAL                 E1  EDIT                 E2  EXPORT
+    E   EVAL                 EE  EDIT                 E2  EXPORT
     F   FUNCTIONS            H   HELP                 I   IMPORT
     L   LIST                 L1  LOAD
     L2  LIST SLOW            L3  LIST PAUSE
@@ -2207,7 +2207,7 @@ cancel; Ctrl-C interrupts. Append C<!> to skip the question:
     S! demo.pl
     Q!
 
-The supported force forms are C<C!>, C<D1!>, C<E1!>, C<E2!>, C<I!>, C<L1!>,
+The supported force forms are C<C!>, C<D1!>, C<EE!>, C<E2!>, C<I!>, C<L1!>,
 C<N!>, C<Q!>, C<R1!>, C<R2!>, C<R3!>, C<S!>, C<U!>, C<V!>, and C<V0!>
 through C<V6!>. They protect source replacement/deletion, the live workspace,
 screen clearing/recovery, file overwrites, and environment changes. New files

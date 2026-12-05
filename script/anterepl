@@ -50,7 +50,7 @@ and function calls retain Perl semantics, including C<say triple 14> and
 prototype-based calls. Ctrl-C cancels or interrupts, then explains how to
 leave with QUIT, QUIT!, or Ctrl-D.
 
-Every command also has a one-letter or letter/digit shortcut; H shows the table.
+Every command also has an uppercase shortcut; H shows the table.
 Destructive shortcuts ask C<Continue? [y/N]>; append C<!> to bypass confirmation.
 E accepts definitions such as C<E s triple return 3 * shift>.
 Bare lists such as C<a one, two> define persistent arrays with quoted words;

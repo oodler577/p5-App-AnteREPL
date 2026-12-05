@@ -115,13 +115,13 @@ for my $command ('S', 'E2') {
     like App::AnteREPL::_read_text("$dir/existing.pl"), qr/say "original"/, "$command! overwrites deliberately";
 }
 $r->{editor_result} = "say \"edited\";\n";
-is fails { capture { $r->dispatch('E1') } }, "Cancelled.\n", 'editor changes need approval before applying';
+is fails { capture { $r->dispatch('EE') } }, "Cancelled.\n", 'editor changes need approval before applying';
 is $r->{editor_calls}, 1, 'the editor result is prepared before approval';
 is $r->source, $source, 'declined editor replacement keeps program';
-capture { $r->dispatch('E1!') };
-is $r->source, $r->{editor_result}, 'E1! applies editor changes';
+capture { $r->dispatch('EE!') };
+is $r->source, $r->{editor_result}, 'EE! applies editor changes';
 $calls = asked $r;
-capture { $r->dispatch('E1') };
+capture { $r->dispatch('EE') };
 is asked($r), $calls, 'unchanged editor result does not ask';
 
 my $screen = ConfirmScreen->new;

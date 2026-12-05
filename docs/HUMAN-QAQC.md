@@ -203,9 +203,9 @@ S session.pl
 Decline the overwrite; the file still contains the earlier first/second program.
 `S! session.pl` writes the changed program without asking.
 
-E1 opens the program in EDITOR. Change a line, save, and close the editor; decline
+EE opens the program in EDITOR. Change a line, save, and close the editor; decline
 the REPL confirmation and verify L still shows the original source. Repeat with
-E1!; the editor's changes apply without another question. E1 numbers edited
+EE!; the editor's changes apply without another question. EE numbers edited
 source 10,20,... . Test `L1 session.pl`: No preserves current source; Yes reloads.
 `L1! session.pl` reloads without asking. Saved files contain source, not session
 functions, variables, or screen text.

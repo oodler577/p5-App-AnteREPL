@@ -27,18 +27,18 @@ workspace functions retain their meaning. No persistent mode switch is involved.
 
 ## Command shortcuts
 
-Shortcuts are exact and uppercase. Digits distinguish commands sharing an
-initial; `V` groups environment variables. Existing `?`, `!`, and `!!` forms
+Shortcuts are exact and uppercase. Repeated letters or digits distinguish
+commands that share an initial. The `V` shortcuts group environment commands. Existing `?`, `!`, and `!!` forms
 are unchanged. Arguments keep their full-command meaning.
 
 | Shortcut | Full operation |
 |---|---|
 | A | AUTO |
 | A0 | AUTO OFF |
-| A1 / A2 | AUTO ECHO ON / AUTO ECHO OFF |
+| AA / AAA | AUTO ECHO ON / AUTO ECHO OFF |
 | C / C1 | CLS / CD (CHDIR) |
 | D / D1 | DUMP / DEL (DELETE) |
-| E / E1 / E2 | EVAL / EDIT / EXPORT |
+| E / EE / E2 | EVAL / EDIT / EXPORT |
 | F / H / I | FUNCTIONS / HELP / IMPORT |
 | L / L1 | LIST / LOAD |
 | L2 / L3 | LIST SLOW / LIST PAUSE |
@@ -68,7 +68,7 @@ exit directions. Append `!` to bypass the question:
 |---|---|
 | Delete source lines | `D1! 10-30` |
 | Clear source / replace from file | `N!`, `L1! demo.pl`, `I! demo.pl` |
-| Apply an editor replacement | `E1!` |
+| Apply an editor replacement | `EE!` |
 | Renumber / undo source | `R1! 10 10`, `U!` |
 | Discard live workspace | `R2!` |
 | Clear / restore screen | `C!`, `R3!` |
@@ -208,7 +208,7 @@ approval, forced exit, and preserved state. Human grammar/UX review remains pend
    No, Ctrl-D, Esc (screen mode), and Ctrl-C; LIST must retain the line.
    Try `y` to delete, `U!` to restore, and `D1! 10` to delete without asking.
 9. Save to a temporary file with S. Modify source and S again: decline and
-   confirm the file is unchanged. S! should overwrite. Test E1 replacements.
+   confirm the file is unchanged. S! should overwrite. Test EE replacements.
 10. Test V1/V2 and V5 with disposable environment values; declining must keep
     existing values. Repeat with `!` and verify the intended replacement.
 11. Q must ask even with saved source. No keeps the session; Q! exits on a fresh
