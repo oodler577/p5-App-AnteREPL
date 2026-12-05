@@ -1,7 +1,8 @@
-Unreleased
+0.02 2026-12-05
      - allow Perl version declarations in RUN, EVAL, and exported scripts
      - add L, as a LIST shortcut, including ranges
      - use AA and AAA for AUTO ECHO ON and OFF, and EE for EDIT
+     - add the AnteREPL tagline to the README
      - update the interactive exit message
 
 0.01 2026-11-16

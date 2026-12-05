@@ -15,11 +15,11 @@ For a release, install the maintainer tools and then run:
 cpanm Dist::Zilla Dist::Zilla::Plugin::Metadata
 dzil test
 dzil build
-tar tzf App-AnteREPL-0.01.tar.gz
+tar tzf App-AnteREPL-0.02.tar.gz
 ```
 
 `dist.ini` uses Dist::Zilla's bundled plugins plus Metadata, which marks the
-platform-dependent installer correctly. Its explicit `GatherFile` list ships
+platform-dependent installer correctly. Its `GatherDir` allowlist ships
 the module, executable, tests, Makefile.PL, README, Changes, LICENSE,
 and dist.ini. Dist::Zilla generates MANIFEST and CPAN metadata. Keep that list
 current when adding tests or runtime files. Bump both the module's `$VERSION`
@@ -32,8 +32,9 @@ The tracked Makefile.PL remains usable without Dist::Zilla; the
 and AutoPrereqs scans only release files for metadata. Term::ReadKey is
 recommended generally and required by Makefile.PL on native Windows.
 
-Do not commit generated archives, build trees, blib, Makefile, MYMETA,
-MANIFEST, terminal recordings, environment snapshots, or standalone copies.
+Store verified release archives in `releases/`. Keep build trees, blib,
+Makefile, MYMETA, MANIFEST, terminal recordings, environment snapshots, and
+standalone copies out of the repository.
 They are not source dependencies. The repo-only terminal test tool
 is intentionally absent from the CPAN release.
 

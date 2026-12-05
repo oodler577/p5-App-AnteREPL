@@ -15,7 +15,7 @@ use Text::Balanced qw(extract_quotelike);
 use Text::ParseWords qw(shellwords);
 use App::AnteREPL::Shorthand ();
 
-our $VERSION = '0.01';
+our $VERSION = '0.02';
 our $PROGRAM_VERSION = '0.1';
 our $FAREWELL = 'Thank you, i hope something good happens to you today!';
 my $next_workspace = 0;
@@ -2133,7 +2133,7 @@ sets the minimum Perl version and selects features for that code.
 A stored shebang is treated as a comment by RUN.
 Type HELP for the command reference.
 
-Install from a release archive with C<cpanm ./App-AnteREPL-0.01.tar.gz>, or
+Install from a release archive with C<cpanm ./App-AnteREPL-0.02.tar.gz>, or
 run C<perl Makefile.PL>, C<make test>, and C<make install> in the distribution.
 For development without installation, use C<perl -Ilib script/anterepl>.
 

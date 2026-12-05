@@ -107,7 +107,7 @@ cannot run as partial Perl. `HELP` pauses by screenful in screen mode.
 Requires Perl 5.16 or newer. Install a release archive:
 
 ```sh
-cpanm ./App-AnteREPL-0.01.tar.gz
+cpanm ./App-AnteREPL-0.02.tar.gz
 anterepl
 ```
 
