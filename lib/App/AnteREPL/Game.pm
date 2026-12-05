@@ -138,6 +138,12 @@ sub rows {
     push @rows, $left . $hud;
     if (my $canvas = $self->{canvas}) {
         my @canvas_rows = split /\n/, $canvas->as_string;
+        # Graille 0.10 adds a blank row above canvases sized to whole cells.
+        splice @canvas_rows, 0, @canvas_rows - $self->{rows} if @canvas_rows > $self->{rows};
+        for my $row (@canvas_rows) {
+            $row =~ s/\e\[[0-9;]*m//g;
+            $row =~ s/[^ -~\x{2800}-\x{28ff}]/ /g;
+        }
         push @rows, map { $left . substr($canvas_rows[$_] // '', 0, $self->{cols}) } 0 .. $self->{rows} - 1;
     }
     else {

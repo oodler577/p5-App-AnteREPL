@@ -56,5 +56,12 @@ $repl->run;
 like $repl->{screen}{frames}[0][0], qr/Resize to 42x19/, 'resize reports the required geometry';
 is $repl->{screen}{frames}[1][0], 'Enter to resume', 'growing waits for the player';
 ok $repl->{stopped_game}, 'RUN/STOP works after resize';
+my $frame = App::AnteREPL::Game::Frame->new(2, 4, 1);
+$frame->tile(0, 0, 1);
+$frame->tile(1, 0, 2);
+$frame->tile(0, 3, 4);
+$frame->tile(1, 3, 8);
+is_deeply $frame->rows(2, 3), ['', "\x{2801}\x{2808}", "\x{2840}\x{2880}"],
+    'all four corners render in their expected cells';
 chdir $cwd or die $!;
 done_testing;
