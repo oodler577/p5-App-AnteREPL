@@ -1,5 +1,6 @@
 0.03
      - add a game frame loop, Ctrl-C RUN/STOP, and CONT
+     - send changed game cells only and keep input polling on the tick deadline
      - bundle a brick-breaker inspired by Saif Ahmed and the Rail Gunner terminal edition
      - use repeated-letter shortcuts outside the V environment family
      - document session module loading in POD

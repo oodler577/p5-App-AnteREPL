@@ -29,6 +29,9 @@ sub start {
 
 sub play {
     my ($game, $screen) = @_;
+    local $screen->{playing_game} = 1;
+    local $screen->{game_frame_rows};
+    local $screen->{game_frame_legend};
     my $stop;
     local $SIG{INT} = sub { $stop = 1 };
     my $interval = 1 / 20;
@@ -50,8 +53,17 @@ sub play {
                 $screen->render([$message], $game->{legend});
             }
             elsif (_now() >= $deadline) {
-                last TICK unless $game->{tick}->(\@keys);
-                @keys = ();
+                # Advance at most two ticks before presenting and checking input.
+                # Only the first tick consumes the queued keys.
+                for (1 .. 2) {
+                    last TICK if $stop || !$game->{tick}->(\@keys);
+                    @keys = ();
+                    $deadline += $interval;
+                    last if _now() < $deadline;
+                }
+                last TICK if $stop;
+                my $now = _now();
+                $deadline = $now + $interval if $deadline <= $now;
                 my $scale_x = int($w / $game->{width});
                 my $scale_y = int(2 * ($h - 1) / $game->{height});
                 my $scale = $scale_x < $scale_y ? $scale_x : $scale_y;
@@ -59,16 +71,20 @@ sub play {
                 my $frame = App::AnteREPL::Game::Frame->new($game->{width}, $game->{height}, $scale);
                 $game->{draw}->($frame);
                 $screen->render($frame->rows($w, $h), $game->{legend});
-                $deadline += $interval;
-                my $now = _now();
-                $deadline = $now + $interval if $deadline < $now;
             }
-            my $key = $screen->key($interval / 2);
+            my $wait = $interval / 2;
+            unless ($too_small || $waiting) {
+                my $remaining = $deadline - _now();
+                $wait = $remaining > 0 ? $remaining : -1 if $remaining < $wait;
+            }
+            last if $stop;
+            my $key = $screen->key($wait);
             if ((!ref($key) && $key eq 'CANCEL') || $stop) { $stop = 1; last; }
             last if !ref($key) && ($key eq 'ESC' || $key eq 'ENDINPUT' || $key eq 'EOF');
             if ($waiting && !$too_small && !ref($key) && $key eq 'ENTER') {
                 $waiting = 0;
                 @keys = ();
+                $deadline = _now();
             }
             next if $too_small || $waiting;
             $key = $key->[1] if ref($key) && $key->[0] eq 'TEXT';

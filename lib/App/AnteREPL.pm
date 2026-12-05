@@ -1627,6 +1627,7 @@ sub append {
 
 sub render {
     my ($self, $game_rows, $game_legend) = @_;
+    return if !$game_rows && $self->{playing_game};
     unless ($game_rows) {
         $self->dimensions;
         $self->_fit;
@@ -1636,6 +1637,31 @@ sub render {
     my $framed = $self->{framed};
     my $edge = "\e[97;40m";
     my $normal = "\e[0m";
+    if ($game_rows && $framed) {
+        my @visible = map {
+            my $text = substr($game_rows->[$_] // '', 0, $w);
+            $text . (' ' x ($w - length $text));
+        } 0 .. $h - 1;
+        my $previous = $self->{game_frame_rows};
+        $self->{game_frame_rows} = \@visible;
+        $game_rows = \@visible;
+        my $old_legend = $self->{game_frame_legend};
+        $self->{game_frame_legend} = $game_legend;
+        if (defined $self->{last_frame} && $previous && $old_legend eq $game_legend) {
+            my $update = '';
+            for my $row (0 .. $#visible) {
+                my ($old, $new) = ($previous->[$row], $visible[$row]);
+                next if $old eq $new;
+                my ($first, $last) = (0, $w - 1);
+                ++$first while substr($old, $first, 1) eq substr($new, $first, 1);
+                --$last while substr($old, $last, 1) eq substr($new, $last, 1);
+                $update .= sprintf "\e[%d;%dH%s", $row + 2, $first + 2,
+                    substr($new, $first, $last - $first + 1);
+            }
+            print {$self->{out}} $update if length $update;
+            return;
+        }
+    }
     my $frame = "\e[?25l\e[H$normal";
     $frame .= "\e[2J" if !$framed && $self->{terminal_width};
     if ($framed) {
@@ -1776,6 +1802,7 @@ sub byte {
         return Term::ReadKey::ReadKey(defined $timeout ? $timeout : 0, $self->{in});
     }
     if (defined $timeout) {
+        $timeout = 0 if $timeout < 0; # ReadKey's -1 also means nonblocking.
         my $set = '';
         vec($set, fileno($self->{in}), 1) = 1;
         return undef unless select($set, undef, undef, $timeout) > 0;
