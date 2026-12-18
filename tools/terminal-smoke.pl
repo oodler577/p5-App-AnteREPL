@@ -202,8 +202,8 @@ sub pump_for {
     while (!$eof && now() < $deadline) { read_available(0.02); }
 }
 
-wait_for(sub { has_line('*** PERL ANTE REPL V0.1 ***') }, 'startup');
-check($view->{cells}[0] =~ /\A\x{250c} VRAM /, 'white VRAM border missing');
+wait_for(sub { scalar(grep { /\A\*\*\* PERL ANTE REPL V0\.05 \(git (?:[0-9a-f]{7,40}|unknown)\) \*\*\*\z/ } $view->lines) }, 'startup');
+check($view->{cells}[0] =~ /\A\x{250c}\x{2500}+ VRAM \d+% \x{2510}\z/, 'white VRAM border missing');
 check($view->{cells}[18] =~ /H Help.*Q Quit/, 'first command legend row missing');
 check($view->{cells}[18] =~ /Q Quit.*L List/, 'second command legend row missing');
 check(index($transcript, "\e[97;40m") >= 0, 'border does not request white');
@@ -217,7 +217,7 @@ wait_for(sub { index($transcript, "\e[2 q") >= 0 }, 'overwrite cursor blinks');
 send_text("\e[2~");
 print "PASS: white frame and one command legend row surround VRAM; cursor modes blink\n";
 command('cls', 'REPL commands must be uppercase; try, "CLS".');
-check(has_line('*** PERL ANTE REPL V0.1 ***'), 'wrong-case cls cleared the screen');
+check(scalar(grep { /\A\*\*\* PERL ANTE REPL V0\.05 \(git (?:[0-9a-f]{7,40}|unknown)\) \*\*\*\z/ } $view->lines), 'wrong-case cls cleared the screen');
 check(index($transcript, 'Bareword "cls"') < 0, 'command hint leaked an interpreter diagnostic');
 send_text("\x03");
 wait_for(sub { has_line('To leave: QUIT, or QUIT! to discard unsaved source.')
@@ -510,7 +510,7 @@ print "PASS: plain-terminal Ctrl-D ends AUTO and cancels unfinished input withou
 $selector = IO::Select->new($pty);
 $view = TerminalView->new(16, 80);
 ($transcript, $eof, $reaped) = ('', 0, 0);
-wait_for(sub { has_line('*** PERL ANTE REPL V0.1 ***') }, 'resize session startup');
+wait_for(sub { scalar(grep { /\A\*\*\* PERL ANTE REPL V0\.05 \(git (?:[0-9a-f]{7,40}|unknown)\) \*\*\*\z/ } $view->lines) }, 'resize session startup');
 check(index($transcript, 'Screen clipped') < 0, 'initial size detection warned about a resize');
 send_text("HELP\r");
 wait_for(sub { has_prefix('HELP paused') }, 'HELP pauses on a visible screenful');
@@ -560,7 +560,7 @@ print "PASS: idle resize crops rows/columns, grow stays blank, RECOVER is explic
 $selector = IO::Select->new($pty);
 $view = TerminalView->new(16, 80);
 ($transcript, $eof, $reaped) = ('', 0, 0);
-wait_for(sub { has_line('*** PERL ANTE REPL V0.1 ***') }, 'shorthand session startup');
+wait_for(sub { scalar(grep { /\A\*\*\* PERL ANTE REPL V0\.05 \(git (?:[0-9a-f]{7,40}|unknown)\) \*\*\*\z/ } $view->lines) }, 'shorthand session startup');
 send_text('E s triple return 3 * shift' . "\r");
 command('say triple 14', '42');
 wait_for(sub { $view->{row} == 5 && $view->{col} == 0 }, 'shorthand call ready for input');

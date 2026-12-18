@@ -13,6 +13,7 @@ test: clean
 	./test-runner.sh	
 
 prepare: clean
+	perl tools/stamp-build.pl
 	dzil build 
 	mv -vf *.tar.gz ./releases/ 
 	dzil clean

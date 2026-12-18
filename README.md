@@ -4,7 +4,7 @@
 
 `anterepl` combines immediate Perl execution with an in-memory, numbered
 program and an editable scrolling screen inspired by the C64 BASIC prompt.
-The startup banner is `*** PERL ANTE REPL V0.1 ***`.
+The startup banner shows the distribution version and abbreviated build Git SHA. The upper-right border shows the percentage of active VRAM occupied by text.
 
 Screen editing inserts characters by default; Insert toggles overwrite mode.
 Move up, edit an earlier entry, and press Enter to replace its result directly
@@ -141,7 +141,7 @@ Gunner is by Brett Estrade and Andrew Gillham and carries its original
 Requires Perl 5.16 or newer. Install a release archive:
 
 ```sh
-cpanm ./App-AnteREPL-0.04.tar.gz
+cpanm ./App-AnteREPL-0.05.tar.gz
 anterepl
 ```
 

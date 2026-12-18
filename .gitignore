@@ -16,3 +16,5 @@
 /basic-perl.pl
 *.swp
 *.swo
+
+/lib/App/AnteREPL/BuildInfo.pm
