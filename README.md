@@ -48,8 +48,10 @@ the numbered program or appear in `SAVE`. `FUNCTIONS` lists defined functions
 in the current workspace, including imports. Redefining a named subroutine
 through ordinary Perl replaces it with the usual warning, without confirmation.
 Shorthand redefinitions ask first, as described below.
-Call it as `say triple 14`. Bare calls use Perl's normal precedence and
-prototype rules; parentheses remain available when needed for grouping.
+Call it as `say triple 14`. The simple shorthand `E s square return shift ** 2`
+accepts a lone numeric power as `shift() ** 2`; `say square 7` prints 49.
+Ordinary Perl and literal EVAL are unchanged. Bare calls use Perl's normal
+precedence and prototype rules; parentheses remain available when needed for grouping.
 
 Common shortcuts include `E` for EVAL, `L` for LIST, and `R` for RUN.
 `EE` opens EDIT. `AA` turns AUTO echo on and `AAA` turns it off.
@@ -139,7 +141,7 @@ Gunner is by Brett Estrade and Andrew Gillham and carries its original
 Requires Perl 5.16 or newer. Install a release archive:
 
 ```sh
-cpanm ./App-AnteREPL-0.03.tar.gz
+cpanm ./App-AnteREPL-0.04.tar.gz
 anterepl
 ```
 

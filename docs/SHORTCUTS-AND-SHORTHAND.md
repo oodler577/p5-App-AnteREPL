@@ -111,7 +111,11 @@ or destructive. Forced function redefinition still emits Perl's usual warning.
 
 Tags are lowercase, after `E`. Names are ASCII identifiers without sigils
 or namespaces. Functions need a body; data definitions may omit values for an
-empty container. Functions contain ordinary Perl. Advanced declarations such
+empty container. The simple function shorthand accepts
+`E s square return shift ** 2` (also without `return`), inserting
+`shift()` for a lone decimal exponent. `say square 7` prints 49.
+This is not a general Perl rewrite, and literal EVAL retains native parsing.
+For more complex expressions, write `shift()`. Advanced declarations such
 as prototypes remain ordinary Perl: `E sub twice ($) { 2 * $_[0] }`.
 
 Definitions execute immediately, including during AUTO, and leave AUTO active.

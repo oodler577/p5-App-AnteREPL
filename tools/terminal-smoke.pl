@@ -447,7 +447,7 @@ for (1 .. 3) {
     check(join('|', $view->lines) eq join('|', 'say triple 3', '9', ('') x 14), 'repeated result accumulated rows');
 }
 command('say "later-result"', 'later-result');
-send_text("\e[1;5H\e[F\e[DD\r");
+send_text("\e[1;5H\e[F\e[D1\r");
 wait_for(sub { has_line('say triple 13') && has_line('39') && $view->{row} == 2
     && ($view->lines)[2] eq 'say "later-result"' }, 'insert into earlier input without a spacer');
 check(join('|', $view->lines) eq join('|', 'say triple 13', '39', 'say "later-result"', 'later-result', ('') x 12),
@@ -576,6 +576,10 @@ command('E say join q{:}, @{$record->{tags}}', 'one:two');
 send_text('E a colors red-blue' . "\r");
 wait_for(sub { has_prefix('Ambiguous shorthand:') }, 'ambiguous shorthand explains the problem');
 command('E say "still usable"', 'still usable');
+send_text('E s square return shift ** 2' . "\r");
+command('say square 7', '49');
+check(index($transcript, 'Use of "shift" without parentheses is ambiguous') < 0,
+    'power shorthand leaked Perl ambiguity warning');
 command('A', 'AUTO 5, step 5. AUTO OFF, Ctrl-C, or Ctrl-D ends entry.');
 send_text('E ar live one, two' . "\r");
 command('SS', '0 lines; unchanged; no save filename.');

@@ -29,6 +29,16 @@ Expect 39 to replace 42 directly below the edited command, without an extra blan
 line; the later command remains. Typing inserts by default. At the start of a
 row, Left moves to the previous row's end; the top row is the boundary.
 
+Before moving on, return to fresh input and use the exact conference regression:
+
+```text
+E s square return shift ** 2
+say square 7
+```
+
+Expect 49 without a compiler warning. The shorthand inserts `shift()` for the
+simple numeric power only; literal Perl still needs the parentheses.
+
 ## 2. Uppercase commands and HELP
 
 ```text

@@ -16,7 +16,7 @@ use Text::ParseWords qw(shellwords);
 use App::AnteREPL::Shorthand ();
 use App::AnteREPL::Game ();
 
-our $VERSION = '0.03';
+our $VERSION = '0.04';
 our $PROGRAM_VERSION = '0.1';
 our $FAREWELL = 'Thank you, i hope something good happens to you today!';
 my $next_workspace = 0;
@@ -918,7 +918,8 @@ IMMEDIATE DEFINITIONS AND LIST SHORTHAND
   Open quotes/containers continue; Ctrl-N also inserts a line before submission.
   Replacing an existing shorthand destination asks first. Forced examples:
   E! s triple return 4 * shift; E! a colors green; colors! green, blue.
-  Functions contain ordinary Perl; approved redefinition still warns normally.
+  E s square return shift ** 2 means shift() ** 2 for a lone numeric power.
+  Other function bodies use ordinary Perl; approved redefinition still warns.
   Outside its five reserved tags, E also evaluates Perl. EVAL always means Perl,
   including function calls named a/ar/h/hr and declarations with prototypes.
   Ambiguous shorthand is rejected with an explanation. Perl expressions and
@@ -2202,7 +2203,7 @@ sets the minimum Perl version and selects features for that code.
 A stored shebang is treated as a comment by RUN.
 Type HELP for the command reference.
 
-Install from a release archive with C<cpanm ./App-AnteREPL-0.03.tar.gz>, or
+Install from a release archive with C<cpanm ./App-AnteREPL-0.04.tar.gz>, or
 run C<perl Makefile.PL>, C<make test>, and C<make install> in the distribution.
 For development without installation, use C<perl -Ilib script/anterepl>.
 
@@ -2313,7 +2314,12 @@ ASCII identifiers without sigils or namespaces. Omit the values to make an
 empty container, for example C<E ar names>. A function must have a body.
 
 Functions contain ordinary Perl, may recurse, and retain normal redefinition
-warnings. Open braces support multiline bodies. Prototypes, attributes, package
+warnings. As a narrow convenience, a lone decimal power in function shorthand,
+such as C<E s square return shift ** 2> or C<E s square shift ** 2>, inserts
+C<shift()> to
+resolve Perl's typeglob ambiguity. General expressions, numbered source,
+and literal C<EVAL> and C<E sub ...> remain native Perl. Open braces support
+multiline bodies. Prototypes, attributes, package
 names, and other advanced declarations belong in literal C<EVAL sub ...>.
 C<E s triple return 3 * shift> defines a function. C<E> reserves the five
 spaced tags for shorthand; C<EVAL> always takes literal Perl. Thus

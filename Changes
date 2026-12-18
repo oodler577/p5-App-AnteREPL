@@ -1,3 +1,9 @@
+0.04
+     - resolve the bare shift exponent ambiguity in simple E s definitions;
+       the live-demo command E s square return shift ** 2 now works
+     - regression-test the exact command, including the interactive terminal;
+       leave literal Perl and general function bodies unchanged
+
 0.03
      - add a game frame loop, Ctrl-C RUN/STOP, and CONT
      - send changed game cells only and keep input polling on the tick deadline
